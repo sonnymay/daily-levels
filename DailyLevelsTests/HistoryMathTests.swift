@@ -85,4 +85,23 @@ final class HistoryMathTests: XCTestCase {
         XCTAssertEqual(snapshot.recentDays, [day(27, minutes: 0)])
         XCTAssertNil(snapshot.personalBest)
     }
+
+    func testSnapshotClampsMalformedNegativeFocusToZero() {
+        let referenceDate = calendar.date(
+            from: DateComponents(year: 2026, month: 7, day: 27, hour: 12)
+        )!
+
+        let snapshot = HistoryMath.snapshot(
+            secondsByDay: [
+                day(26, minutes: 0).date: -5 * 60,
+                day(27, minutes: 0).date: -60
+            ],
+            referenceDate: referenceDate,
+            calendar: calendar
+        )
+
+        XCTAssertEqual(snapshot.weekHistory.suffix(2).map(\.focusMinutes), [0, 0])
+        XCTAssertEqual(snapshot.recentDays, [day(27, minutes: 0)])
+        XCTAssertNil(snapshot.personalBest)
+    }
 }
