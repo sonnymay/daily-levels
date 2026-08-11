@@ -34,16 +34,22 @@ enum HistoryMath {
         let today = calendar.startOfDay(for: referenceDate)
         let weekHistory = (0..<7).reversed().map { offset in
             let day = calendar.date(byAdding: .day, value: -offset, to: today)!
-            return DaySummary(date: day, focusMinutes: (secondsByDay[day] ?? 0) / 60)
+            return DaySummary(
+                date: day,
+                focusMinutes: focusMinutes(fromSeconds: secondsByDay[day] ?? 0)
+            )
         }
         let recentDayKeys = secondsByDay.keys.filter {
             $0 < today && (secondsByDay[$0] ?? 0) >= 60
         } + [today]
         let recentDays = Set(recentDayKeys).sorted(by: >).map {
-            DaySummary(date: $0, focusMinutes: (secondsByDay[$0] ?? 0) / 60)
+            DaySummary(
+                date: $0,
+                focusMinutes: focusMinutes(fromSeconds: secondsByDay[$0] ?? 0)
+            )
         }
         let allDays = secondsByDay.map {
-            DaySummary(date: $0.key, focusMinutes: $0.value / 60)
+            DaySummary(date: $0.key, focusMinutes: focusMinutes(fromSeconds: $0.value))
         }
 
         return FocusHistorySnapshot(
@@ -51,5 +57,9 @@ enum HistoryMath {
             weekHistory: weekHistory,
             recentDays: recentDays
         )
+    }
+
+    private static func focusMinutes(fromSeconds seconds: Int) -> Int {
+        max(0, seconds) / 60
     }
 }

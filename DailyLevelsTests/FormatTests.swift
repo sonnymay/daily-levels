@@ -28,6 +28,10 @@ final class FormatTests: XCTestCase {
         XCTAssertEqual(Format.clock(36_000), "10:00:00")
     }
 
+    func testClockPreservesFullWidthHoursForSaturatedFocus() {
+        XCTAssertEqual(Format.clock(Int.max), "2562047788015215:30:07")
+    }
+
     func testSpokenDurationClampsNegativeTimeToZero() {
         XCTAssertEqual(Format.spokenDuration(-1, locale: english), "0 seconds")
         XCTAssertEqual(Format.spokenDuration(0, locale: english), "0 seconds")

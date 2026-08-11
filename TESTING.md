@@ -7,8 +7,9 @@ focus checkpoints after a local-store interruption. Cold-launch tests reject mal
 sub-second, and precision-limited markers while preserving normal confirmed-lock recovery. Journal
 tests must prove replay is idempotent, splits at midnight, and preserves paused gaps. Live-clock
 tests also cover malformed launch, ticker, action, background, app-switch, and significant-time-change
-timestamps, preserving the last finite focus boundary without inventing progress. The tests below
-verify the iOS lifecycle behavior that only a physical device can prove.
+timestamps, preserving the last finite focus boundary without inventing progress. History tests
+clamp malformed negative totals and reject unsafe or implausibly long single records without hiding
+valid focus. The tests below verify the iOS lifecycle behavior that only a physical device can prove.
 
 ## Prerequisites
 
