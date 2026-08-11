@@ -53,10 +53,10 @@ DailyLevels/
    `- PaywallView.swift         one-time unlock with StoreKit-localized price
 
 DailyLevelsTests/
-`- 151 unit tests covering level/class math, exact pause/resume and interval integrity,
+`- 157 unit tests covering level/class math, exact pause/resume and interval integrity,
    midnight/DST/timezone handling, cold-launch and save-journal recovery, hero assets,
-   invalid live clocks, localization invariants, Hero Collection gating, and paid-owner
-   entitlement rules.
+   invalid live clocks and stored intervals, formatting, review timing, localization invariants,
+   Hero Collection gating, and paid-owner entitlement rules.
 ```
 
 `FocusEngine` is the source of truth injected through the SwiftUI environment. Completed focus is
@@ -87,7 +87,7 @@ xcodebuild -project DailyLevels.xcodeproj -scheme DailyLevels \
   -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO test
 ```
 
-Last verified August 7, 2026: simulator build succeeded and **151/151 tests passed**. Debug screenshot
+Last verified August 11, 2026: simulator build succeeded and **157/157 tests passed**. Debug screenshot
 flags: `-seedDemoData -autoStart -todayMinutes N -unlockPro`.
 
 ## Release gates
