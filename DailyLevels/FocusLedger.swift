@@ -14,6 +14,10 @@ struct FocusSegment: Equatable {
 }
 
 enum FocusLedger {
+    /// Real records are split at midnight. This generous ceiling keeps legacy data readable while
+    /// preventing a corrupt interval from expanding into an impractically large daily ledger.
+    static let maximumSegmentSeconds = 366 * 24 * 60 * 60
+
     static func secondsByDay(segments: [FocusSegment],
                              calendar: Calendar = .current) -> [Date: Int] {
         var secondsByDay: [Date: Int] = [:]
@@ -42,11 +46,13 @@ enum FocusLedger {
     /// union makes the ledger resilient to duplicate or partially overlapping legacy rows too.
     private static func mergedIntervals(from segments: [FocusSegment]) -> [DateInterval] {
         let sorted = segments.compactMap { segment -> DateInterval? in
-            guard segment.durationSeconds > 0 else { return nil }
-            return DateInterval(
-                start: segment.startAt,
-                duration: TimeInterval(segment.durationSeconds)
-            )
+            guard segment.startAt.timeIntervalSinceReferenceDate.isFinite,
+                  segment.durationSeconds > 0,
+                  segment.durationSeconds <= maximumSegmentSeconds else { return nil }
+            let end = segment.startAt.addingTimeInterval(TimeInterval(segment.durationSeconds))
+            guard end.timeIntervalSinceReferenceDate.isFinite,
+                  end > segment.startAt else { return nil }
+            return DateInterval(start: segment.startAt, end: end)
         }.sorted { lhs, rhs in
             lhs.start == rhs.start ? lhs.end < rhs.end : lhs.start < rhs.start
         }

@@ -129,6 +129,36 @@ final class FocusLedgerTests: XCTestCase {
         XCTAssertEqual(result, [day: 10 * 60])
     }
 
+    func testNonfiniteStartsCannotHideValidFocus() {
+        let day = calendar.startOfDay(for: date(day: 13, hour: 9))
+        let segments = [
+            FocusSegment(
+                startAt: Date(timeIntervalSinceReferenceDate: .nan),
+                durationSeconds: 10 * 60
+            ),
+            FocusSegment(startAt: date(day: 13, hour: 9), durationSeconds: 10 * 60)
+        ]
+
+        let result = FocusLedger.secondsByDay(segments: segments, calendar: calendar)
+
+        XCTAssertEqual(result, [day: 10 * 60])
+    }
+
+    func testImplausiblyLongSingleSegmentCannotExpandTheLedger() {
+        let day = calendar.startOfDay(for: date(day: 13, hour: 9))
+        let segments = [
+            FocusSegment(
+                startAt: date(day: 1, hour: 0),
+                durationSeconds: FocusLedger.maximumSegmentSeconds + 1
+            ),
+            FocusSegment(startAt: date(day: 13, hour: 9), durationSeconds: 10 * 60)
+        ]
+
+        let result = FocusLedger.secondsByDay(segments: segments, calendar: calendar)
+
+        XCTAssertEqual(result, [day: 10 * 60])
+    }
+
     func testLegacySegmentCrossingMidnightIsSplitBetweenDays() {
         let firstDay = calendar.startOfDay(for: date(day: 12, hour: 23))
         let secondDay = calendar.startOfDay(for: date(day: 13, hour: 0))
