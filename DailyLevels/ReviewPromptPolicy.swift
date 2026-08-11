@@ -16,6 +16,8 @@ enum ReviewPromptPolicy {
                               currentVersion: String,
                               lastReviewVersion: String) -> Bool {
         guard classChanged,
+              firstLaunchAt.isFinite,
+              now.isFinite,
               firstLaunchAt > 0,
               now >= firstLaunchAt,
               !currentVersion.isEmpty,

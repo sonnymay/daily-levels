@@ -62,6 +62,29 @@ final class ReviewPromptPolicyTests: XCTestCase {
         )
     }
 
+    func testNonfiniteUsageClocksFailClosed() {
+        for invalid in [Double.nan, .infinity, -.infinity] {
+            XCTAssertFalse(
+                ReviewPromptPolicy.shouldRequest(
+                    classChanged: true,
+                    firstLaunchAt: invalid,
+                    now: firstLaunch + 10 * 86_400,
+                    currentVersion: version,
+                    lastReviewVersion: ""
+                )
+            )
+            XCTAssertFalse(
+                ReviewPromptPolicy.shouldRequest(
+                    classChanged: true,
+                    firstLaunchAt: firstLaunch,
+                    now: invalid,
+                    currentVersion: version,
+                    lastReviewVersion: ""
+                )
+            )
+        }
+    }
+
     private func shouldRequest(classChanged: Bool, daysLater: Double) -> Bool {
         ReviewPromptPolicy.shouldRequest(
             classChanged: classChanged,
