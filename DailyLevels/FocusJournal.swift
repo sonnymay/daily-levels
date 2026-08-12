@@ -97,6 +97,9 @@ enum FocusJournal {
         }
         if records.isEmpty {
             clear(defaults: defaults)
+        } else if let repairedData = try? JSONEncoder().encode(records),
+                  repairedData != data {
+            defaults.set(repairedData, forKey: key)
         }
         return records
     }

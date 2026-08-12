@@ -282,7 +282,11 @@ final class FocusJournalTests: XCTestCase {
         try storeJournal(records, withMalformedEntryAt: 1, defaults: defaults)
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), records)
-        XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            records
+        )
     }
 
     func testLoadRepairsMissingAndMalformedDurationsFromTimestamps() throws {
@@ -315,6 +319,11 @@ final class FocusJournalTests: XCTestCase {
         )
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), records)
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            records
+        )
     }
 
     func testLoadKeepsFirstRecordWhenStoredIDsRepeat() throws {
@@ -340,6 +349,11 @@ final class FocusJournalTests: XCTestCase {
         )
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), [first])
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            [first]
+        )
     }
 
     func testEngineReplaysValidRecordsFromPartiallyDamagedJournal() throws {
