@@ -53,7 +53,7 @@ DailyLevels/
    `- PaywallView.swift         one-time unlock with StoreKit-localized price
 
 DailyLevelsTests/
-`- 157 unit tests covering level/class math, exact pause/resume and interval integrity,
+`- 165 unit tests covering level/class math, exact pause/resume and interval integrity,
    midnight/DST/timezone handling, cold-launch and save-journal recovery, hero assets,
    invalid live clocks and stored intervals, formatting, review timing, localization invariants,
    Hero Collection gating, and paid-owner entitlement rules.
@@ -71,11 +71,12 @@ requires finite timestamps and at least one whole second. Its checkpoint and loc
 encoded payload; legacy two-key markers migrate automatically. App-switch time is never saved.
 Completed checkpoints enter a local `UserDefaults` journal before SwiftData
 writes; entries decode independently, stable UUIDs make replay idempotent, and a successful save
-clears the journal. Unusable marker and journal payloads remove themselves, while valid records in a
-partially damaged journal remain recoverable. Start/end timestamps are authoritative for journal
-and SwiftData duration reads. Duplicate or overlapping intervals are unioned before aggregation,
-redundant duration values are repaired, and zero, reversed, sub-second, non-finite, or
-integer-out-of-range intervals are ignored without hiding valid neighboring focus.
+clears the journal. Invalid marker writes remove stale state. Unusable marker and journal payloads
+remove themselves, while valid records in a partially damaged journal remain recoverable and rewrite
+the stored payload cleanly. Journal records are bounded to 48 hours. Start/end timestamps are
+authoritative for journal and SwiftData duration reads. Duplicate or overlapping intervals are
+unioned before aggregation, redundant duration values are repaired, and zero, reversed, sub-second,
+non-finite, or integer-out-of-range intervals are ignored without hiding valid neighboring focus.
 Malformed live clock samples preserve the last finite boundary, and all focus-second additions
 saturate safely instead of overflowing.
 
@@ -87,7 +88,7 @@ xcodebuild -project DailyLevels.xcodeproj -scheme DailyLevels \
   -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO test
 ```
 
-Last verified August 11, 2026: simulator build succeeded and **157/157 tests passed**. Debug screenshot
+Last verified August 12, 2026: simulator build succeeded and **165/165 tests passed**. Debug screenshot
 flags: `-seedDemoData -autoStart -todayMinutes N -unlockPro`.
 
 ## Release gates

@@ -118,6 +118,30 @@ final class FocusJournalTests: XCTestCase {
         ])
     }
 
+    func testAppendSkipsRecordLongerThanAnyDailyJournalSlice() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let valid = PendingFocusRecord(
+            id: UUID(),
+            startAt: start,
+            endAt: start.addingTimeInterval(60),
+            durationSeconds: 60
+        )
+        let oversized = PendingFocusRecord(
+            id: UUID(),
+            startAt: start.addingTimeInterval(120),
+            endAt: start.addingTimeInterval(
+                120 + TimeInterval(FocusJournal.maximumRecordSeconds + 1)
+            ),
+            durationSeconds: FocusJournal.maximumRecordSeconds + 1
+        )
+
+        FocusJournal.append([oversized, valid], defaults: defaults)
+
+        XCTAssertEqual(FocusJournal.load(defaults: defaults), [valid])
+    }
+
     func testClearRemovesPendingRecords() throws {
         let (defaults, suiteName) = try defaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -210,6 +234,33 @@ final class FocusJournalTests: XCTestCase {
         XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
     }
 
+    func testLoadSalvagesValidRecordAroundOversizedInterval() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let valid = PendingFocusRecord(
+            id: UUID(),
+            startAt: start,
+            endAt: start.addingTimeInterval(60),
+            durationSeconds: 60
+        )
+        let oversized = PendingFocusRecord(
+            id: UUID(),
+            startAt: start.addingTimeInterval(120),
+            endAt: start.addingTimeInterval(
+                120 + TimeInterval(FocusJournal.maximumRecordSeconds + 1)
+            ),
+            durationSeconds: FocusJournal.maximumRecordSeconds + 1
+        )
+        defaults.set(
+            try JSONEncoder().encode([oversized, valid]),
+            forKey: FocusJournal.key
+        )
+
+        XCTAssertEqual(FocusJournal.load(defaults: defaults), [valid])
+        XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
+    }
+
     func testLoadSalvagesValidRecordsAroundMalformedEntry() throws {
         let (defaults, suiteName) = try defaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -231,7 +282,11 @@ final class FocusJournalTests: XCTestCase {
         try storeJournal(records, withMalformedEntryAt: 1, defaults: defaults)
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), records)
-        XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            records
+        )
     }
 
     func testLoadRepairsMissingAndMalformedDurationsFromTimestamps() throws {
@@ -264,6 +319,11 @@ final class FocusJournalTests: XCTestCase {
         )
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), records)
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            records
+        )
     }
 
     func testLoadKeepsFirstRecordWhenStoredIDsRepeat() throws {
@@ -289,6 +349,11 @@ final class FocusJournalTests: XCTestCase {
         )
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), [first])
+        let repairedData = try XCTUnwrap(defaults.data(forKey: FocusJournal.key))
+        XCTAssertEqual(
+            try JSONDecoder().decode([PendingFocusRecord].self, from: repairedData),
+            [first]
+        )
     }
 
     func testEngineReplaysValidRecordsFromPartiallyDamagedJournal() throws {
@@ -356,6 +421,47 @@ final class FocusJournalTests: XCTestCase {
             durationSeconds: 1
         )
         defaults.set(try JSONEncoder().encode([outOfRange, valid]), forKey: FocusJournal.key)
+
+        let engine = FocusEngine(
+            context: container.mainContext,
+            calendar: calendar,
+            defaults: defaults,
+            launchDate: launchDate
+        )
+
+        let sessions = try container.mainContext.fetch(FetchDescriptor<FocusSession>())
+        XCTAssertEqual(sessions.map(\.id), [valid.id])
+        XCTAssertEqual(engine.todaySeconds, 60)
+        XCTAssertNil(defaults.object(forKey: FocusJournal.key))
+    }
+
+    func testEngineReplaysValidRecordBesideOversizedJournalInterval() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: FocusSession.self,
+            configurations: configuration
+        )
+        let launchDate = try XCTUnwrap(calendar.date(from: DateComponents(
+            year: 2026, month: 8, day: 5, hour: 10
+        )))
+        let valid = PendingFocusRecord(
+            id: UUID(),
+            startAt: launchDate.addingTimeInterval(-60),
+            endAt: launchDate,
+            durationSeconds: 60
+        )
+        let oversizedEnd = launchDate.addingTimeInterval(-120)
+        let oversized = PendingFocusRecord(
+            id: UUID(),
+            startAt: oversizedEnd.addingTimeInterval(
+                -TimeInterval(FocusJournal.maximumRecordSeconds + 1)
+            ),
+            endAt: oversizedEnd,
+            durationSeconds: FocusJournal.maximumRecordSeconds + 1
+        )
+        defaults.set(try JSONEncoder().encode([oversized, valid]), forKey: FocusJournal.key)
 
         let engine = FocusEngine(
             context: container.mainContext,

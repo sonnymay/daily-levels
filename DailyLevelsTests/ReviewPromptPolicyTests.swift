@@ -85,6 +85,32 @@ final class ReviewPromptPolicyTests: XCTestCase {
         }
     }
 
+    func testFirstLaunchNormalizationPreservesValidStoredDate() {
+        XCTAssertEqual(
+            ReviewPromptPolicy.normalizedFirstLaunchAt(firstLaunch, now: firstLaunch + 100),
+            firstLaunch
+        )
+    }
+
+    func testFirstLaunchNormalizationRepairsInvalidAndFutureDates() {
+        let now = firstLaunch + 100
+        for invalid in [0, -1, Double.nan, .infinity, -.infinity, now + 1] {
+            XCTAssertEqual(
+                ReviewPromptPolicy.normalizedFirstLaunchAt(invalid, now: now),
+                now
+            )
+        }
+    }
+
+    func testFirstLaunchNormalizationFailsClosedForInvalidCurrentClock() {
+        for invalidNow in [0, -1, Double.nan, .infinity, -.infinity] {
+            XCTAssertEqual(
+                ReviewPromptPolicy.normalizedFirstLaunchAt(firstLaunch, now: invalidNow),
+                0
+            )
+        }
+    }
+
     private func shouldRequest(classChanged: Bool, daysLater: Double) -> Bool {
         ReviewPromptPolicy.shouldRequest(
             classChanged: classChanged,

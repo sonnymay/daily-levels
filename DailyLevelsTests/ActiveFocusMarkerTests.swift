@@ -25,6 +25,30 @@ final class ActiveFocusMarkerTests: XCTestCase {
         XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.legacyLockedKey))
     }
 
+    func testInvalidSaveClearsEarlierMarkerInsteadOfLeavingStaleRecoveryState() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let valid = ActiveFocusMarker(
+            startAt: Date(timeIntervalSince1970: 1_700_000_000),
+            isLocked: true
+        )
+
+        for invalidTime in [Double.nan, .infinity, -.infinity] {
+            ActiveFocusMarkerStore.save(valid, defaults: defaults)
+
+            ActiveFocusMarkerStore.save(
+                ActiveFocusMarker(
+                    startAt: Date(timeIntervalSinceReferenceDate: invalidTime),
+                    isLocked: true
+                ),
+                defaults: defaults
+            )
+
+            XCTAssertNil(ActiveFocusMarkerStore.load(defaults: defaults))
+            XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.key))
+        }
+    }
+
     func testValidCurrentMarkerRemovesStaleLegacyValues() throws {
         let (defaults, suiteName) = try defaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -91,6 +115,24 @@ final class ActiveFocusMarkerTests: XCTestCase {
         XCTAssertNotNil(defaults.data(forKey: ActiveFocusMarkerStore.key))
         XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.legacyStartKey))
         XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.legacyLockedKey))
+    }
+
+    func testLoadRemovesNonfiniteLegacyMarkers() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        for invalidTime in [Double.nan, .infinity, -.infinity] {
+            defaults.set(
+                Date(timeIntervalSinceReferenceDate: invalidTime),
+                forKey: ActiveFocusMarkerStore.legacyStartKey
+            )
+            defaults.set(true, forKey: ActiveFocusMarkerStore.legacyLockedKey)
+
+            XCTAssertNil(ActiveFocusMarkerStore.load(defaults: defaults))
+            XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.key))
+            XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.legacyStartKey))
+            XCTAssertNil(defaults.object(forKey: ActiveFocusMarkerStore.legacyLockedKey))
+        }
     }
 
     func testMalformedCurrentPayloadFallsBackToLegacyMarker() throws {

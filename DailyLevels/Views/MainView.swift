@@ -101,7 +101,8 @@ struct MainView: View {
             maybeRequestReview(classChanged: classChanged)
         }
         .onAppear {
-            if firstLaunchAt == 0 { firstLaunchAt = Date().timeIntervalSince1970 }
+            let now = Date().timeIntervalSince1970
+            firstLaunchAt = ReviewPromptPolicy.normalizedFirstLaunchAt(firstLaunchAt, now: now)
             if !hasSeenIntro { activeSheet = .intro }
             #if DEBUG
             let arguments = ProcessInfo.processInfo.arguments
@@ -159,7 +160,7 @@ struct MainView: View {
     /// Ask only after a real class promotion, several days in, and once per app version.
     private func maybeRequestReview(classChanged: Bool) {
         let now = Date().timeIntervalSince1970
-        if firstLaunchAt == 0 { firstLaunchAt = now }
+        firstLaunchAt = ReviewPromptPolicy.normalizedFirstLaunchAt(firstLaunchAt, now: now)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
         guard ReviewPromptPolicy.shouldRequest(
             classChanged: classChanged,

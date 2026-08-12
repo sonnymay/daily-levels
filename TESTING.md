@@ -4,8 +4,9 @@ Use this checklist for the release candidate. The automated test suite covers le
 aggregation, midnight splitting, DST and timezone changes, cold-launch recovery, entitlement
 migration, foreground transitions, the lock-classification state machine, and replay of completed
 focus checkpoints after a local-store interruption. Cold-launch tests reject malformed, non-finite,
-sub-second, and precision-limited markers while preserving normal confirmed-lock recovery. Journal
-tests must prove replay is idempotent, splits at midnight, and preserves paused gaps. Live-clock
+sub-second, and precision-limited markers, and invalid marker writes must remove stale recovery state.
+Journal tests must prove replay is idempotent, splits at midnight, preserves paused gaps, rejects
+single records over 48 hours, and rewrites a salvaged payload cleanly. Live-clock
 tests also cover malformed launch, ticker, action, background, app-switch, and significant-time-change
 timestamps, preserving the last finite focus boundary without inventing progress. History tests
 clamp malformed negative totals and reject unsafe or implausibly long single records without hiding

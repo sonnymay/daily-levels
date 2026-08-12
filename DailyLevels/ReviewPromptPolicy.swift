@@ -10,6 +10,17 @@ import Foundation
 enum ReviewPromptPolicy {
     static let minimumUsageDays = 3.0
 
+    static func normalizedFirstLaunchAt(_ storedValue: TimeInterval,
+                                        now: TimeInterval) -> TimeInterval {
+        guard now.isFinite, now > 0 else { return 0 }
+        guard storedValue.isFinite,
+              storedValue > 0,
+              storedValue <= now else {
+            return now
+        }
+        return storedValue
+    }
+
     static func shouldRequest(classChanged: Bool,
                               firstLaunchAt: TimeInterval,
                               now: TimeInterval,

@@ -20,7 +20,8 @@ private struct LossyPendingFocusRecord: Decodable {
 
     init(from decoder: Decoder) {
         guard let payload = try? Payload(from: decoder),
-              let seconds = DateUtils.wholeSeconds(start: payload.startAt, end: payload.endAt)
+              let seconds = DateUtils.wholeSeconds(start: payload.startAt, end: payload.endAt),
+              seconds <= FocusJournal.maximumRecordSeconds
         else {
             record = nil
             return
@@ -42,7 +43,8 @@ private struct LossyPendingFocusRecord: Decodable {
 
 private extension PendingFocusRecord {
     var normalized: PendingFocusRecord? {
-        guard let seconds = DateUtils.wholeSeconds(start: startAt, end: endAt) else {
+        guard let seconds = DateUtils.wholeSeconds(start: startAt, end: endAt),
+              seconds <= FocusJournal.maximumRecordSeconds else {
             return nil
         }
         return PendingFocusRecord(
@@ -56,6 +58,9 @@ private extension PendingFocusRecord {
 
 enum FocusJournal {
     static let key = "engine.pendingFocusRecords"
+    /// Journal entries are generated after splitting at local midnight. Two days leaves ample
+    /// room for timezone anomalies while rejecting a corrupt record that could inflate recovery.
+    static let maximumRecordSeconds = 48 * 60 * 60
 
     static func records(start: Date,
                         end: Date,
@@ -92,6 +97,9 @@ enum FocusJournal {
         }
         if records.isEmpty {
             clear(defaults: defaults)
+        } else if let repairedData = try? JSONEncoder().encode(records),
+                  repairedData != data {
+            defaults.set(repairedData, forKey: key)
         }
         return records
     }
