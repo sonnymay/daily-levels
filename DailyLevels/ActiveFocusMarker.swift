@@ -41,7 +41,11 @@ enum ActiveFocusMarkerStore {
     }
 
     static func save(_ marker: ActiveFocusMarker, defaults: UserDefaults = .standard) {
-        guard let data = try? JSONEncoder().encode(marker) else { return }
+        guard marker.startAt.timeIntervalSinceReferenceDate.isFinite,
+              let data = try? JSONEncoder().encode(marker) else {
+            clear(defaults: defaults)
+            return
+        }
         defaults.set(data, forKey: key)
         defaults.removeObject(forKey: legacyStartKey)
         defaults.removeObject(forKey: legacyLockedKey)
