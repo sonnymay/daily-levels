@@ -26,7 +26,8 @@ enum ActiveFocusMarkerStore {
             return marker
         }
 
-        guard let startAt = defaults.object(forKey: legacyStartKey) as? Date else {
+        guard let startAt = defaults.object(forKey: legacyStartKey) as? Date,
+              startAt.timeIntervalSinceReferenceDate.isFinite else {
             if currentValue != nil || defaults.object(forKey: legacyLockedKey) != nil {
                 clear(defaults: defaults)
             }
