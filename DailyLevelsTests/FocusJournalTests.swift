@@ -118,6 +118,30 @@ final class FocusJournalTests: XCTestCase {
         ])
     }
 
+    func testAppendSkipsRecordLongerThanAnyDailyJournalSlice() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let valid = PendingFocusRecord(
+            id: UUID(),
+            startAt: start,
+            endAt: start.addingTimeInterval(60),
+            durationSeconds: 60
+        )
+        let oversized = PendingFocusRecord(
+            id: UUID(),
+            startAt: start.addingTimeInterval(120),
+            endAt: start.addingTimeInterval(
+                120 + TimeInterval(FocusJournal.maximumRecordSeconds + 1)
+            ),
+            durationSeconds: FocusJournal.maximumRecordSeconds + 1
+        )
+
+        FocusJournal.append([oversized, valid], defaults: defaults)
+
+        XCTAssertEqual(FocusJournal.load(defaults: defaults), [valid])
+    }
+
     func testClearRemovesPendingRecords() throws {
         let (defaults, suiteName) = try defaults()
         defer { defaults.removePersistentDomain(forName: suiteName) }
@@ -205,6 +229,33 @@ final class FocusJournalTests: XCTestCase {
             durationSeconds: 1
         )
         defaults.set(try JSONEncoder().encode([outOfRange, valid]), forKey: FocusJournal.key)
+
+        XCTAssertEqual(FocusJournal.load(defaults: defaults), [valid])
+        XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
+    }
+
+    func testLoadSalvagesValidRecordAroundOversizedInterval() throws {
+        let (defaults, suiteName) = try defaults()
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let valid = PendingFocusRecord(
+            id: UUID(),
+            startAt: start,
+            endAt: start.addingTimeInterval(60),
+            durationSeconds: 60
+        )
+        let oversized = PendingFocusRecord(
+            id: UUID(),
+            startAt: start.addingTimeInterval(120),
+            endAt: start.addingTimeInterval(
+                120 + TimeInterval(FocusJournal.maximumRecordSeconds + 1)
+            ),
+            durationSeconds: FocusJournal.maximumRecordSeconds + 1
+        )
+        defaults.set(
+            try JSONEncoder().encode([oversized, valid]),
+            forKey: FocusJournal.key
+        )
 
         XCTAssertEqual(FocusJournal.load(defaults: defaults), [valid])
         XCTAssertNotNil(defaults.object(forKey: FocusJournal.key))
